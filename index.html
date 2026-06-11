@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>X-Press Trainer</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="X-Press">
+<meta name="theme-color" content="#101418">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --bg:#101418; --card:#1a2129; --card2:#222b35; --line:#2e3a46;
+  --text:#eef3f7; --muted:#8da0b0; --accent:#36d399; --accent2:#ff9f43;
+  --danger:#ff6b6b; --radius:16px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  height:100%; overscroll-behavior:none;}
+body{display:flex; flex-direction:column; min-height:100dvh;}
+header{padding:calc(env(safe-area-inset-top) + 14px) 20px 10px;
+  font-size:22px; font-weight:800; letter-spacing:.3px; display:flex; align-items:center; gap:10px;}
+header .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);}
+main{flex:1; overflow-y:auto; padding:4px 16px 110px; -webkit-overflow-scrolling:touch;}
+nav{position:fixed; bottom:0; left:0; right:0; display:flex;
+  background:rgba(16,20,24,.92); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); z-index:50;}
+nav button{flex:1; background:none; border:none; color:var(--muted); font-size:11px;
+  padding:10px 0 8px; display:flex; flex-direction:column; align-items:center; gap:3px; font-weight:600;}
+nav button.active{color:var(--accent);}
+nav button svg{width:24px;height:24px;}
+.card{background:var(--card); border-radius:var(--radius); padding:16px; margin:12px 0;}
+.h{font-size:13px; text-transform:uppercase; letter-spacing:1px; color:var(--muted);
+  font-weight:700; margin:18px 4px 6px;}
+.row{display:flex; align-items:center; gap:12px;}
+.grow{flex:1;}
+button.primary{background:var(--accent); color:#06251a; border:none; border-radius:14px;
+  font-size:16px; font-weight:800; padding:14px 18px; width:100%;}
+button.ghost{background:var(--card2); color:var(--text); border:1px solid var(--line);
+  border-radius:14px; font-size:15px; font-weight:600; padding:12px 16px;}
+button:active{opacity:.7;}
+input,select{background:var(--card2); border:1px solid var(--line); color:var(--text);
+  border-radius:12px; padding:12px; font-size:16px; width:100%; appearance:none;}
+input:focus,select:focus{outline:none; border-color:var(--accent);}
+label{font-size:12px; color:var(--muted); font-weight:600; display:block; margin:10px 0 5px;}
+.ex-item{display:flex; align-items:center; gap:12px; padding:14px 4px; border-bottom:1px solid var(--line);}
+.ex-item:last-child{border-bottom:none;}
+.ex-name{font-weight:600; font-size:15px;}
+.ex-last{font-size:12px; color:var(--muted); margin-top:2px;}
+.ex-kg{font-size:17px; font-weight:800; color:var(--accent); min-width:64px; text-align:right;}
+.chev{color:var(--muted); font-size:18px;}
+.big-num{font-size:64px; font-weight:800; text-align:center; font-variant-numeric:tabular-nums;}
+.tap-zone{background:radial-gradient(circle at 50% 30%, #234, var(--card));
+  border:2px solid var(--accent); border-radius:24px; padding:34px 16px; text-align:center;
+  user-select:none; -webkit-user-select:none; margin:14px 0;}
+.tap-zone .hint{color:var(--muted); font-size:13px; margin-top:6px;}
+.tap-zone.flash{background:radial-gradient(circle at 50% 30%, #1d4d3a, var(--card));}
+.timer{text-align:center; font-size:20px; color:var(--accent2); font-weight:700;
+  font-variant-numeric:tabular-nums; margin-top:4px;}
+.hist{font-size:14px;}
+.hist .ex-item{padding:11px 4px;}
+.del{color:var(--danger); background:none; border:none; font-size:18px; padding:6px;}
+.back{background:none; border:none; color:var(--accent); font-size:16px; font-weight:700; padding:0;}
+.stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0;}
+.stat{background:var(--card); border-radius:var(--radius); padding:14px; text-align:center;}
+.stat .v{font-size:24px; font-weight:800; color:var(--accent);}
+.stat .l{font-size:11px; color:var(--muted); margin-top:3px; font-weight:600;}
+svg.chart{width:100%; height:160px; display:block;}
+.empty{color:var(--muted); text-align:center; padding:24px 10px; font-size:14px;}
+.pill{display:inline-block; background:var(--card2); border-radius:999px; padding:3px 10px;
+  font-size:11px; color:var(--muted); font-weight:600;}
+.screen{display:none;} .screen.on{display:block;}
+.btnrow{display:flex; gap:10px; margin-top:12px;}
+.btnrow button{flex:1;}
+</style>
+</head>
+<body>
+<header><span class="dot"></span><span id="title">Training</span></header>
+<main id="main"></main>
+<nav>
+  <button data-tab="training" class="active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>
+    Training</button>
+  <button data-tab="burpees">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="2.2"/><path d="M12 7.5v5M12 12.5l-4 6M12 12.5l4 6M7 9.5l5 1 5-1"/></svg>
+    Burpees</button>
+  <button data-tab="gewicht">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8a4 4 0 0 1 8 0l-2 3h-4z"/></svg>
+    Gewicht</button>
+</nav>
+<script>
+/* ---------- Daten ---------- */
+const EXERCISES = [
+  {g:"Brust", items:["Brustpresse","Schrägbankdrücken","Butterfly (Kabel hoch)","Fliegende (Kabel tief)"]},
+  {g:"Rücken", items:["Latzug","Rudern (Brustanlage)","Rudern (Kabel)","Aufrechtes Rudern"]},
+  {g:"Schultern", items:["Schulterdrücken","Seitheben (Kabel)","Frontheben (Kabel)"]},
+  {g:"Arme", items:["Bizeps-Curls","Trizepsdrücken"]},
+  {g:"Beine", items:["Beinstrecker","Beincurler","Beinpresse","Wadenheben (Beinpresse)"]},
+  {g:"Bauch / Core", items:["Crunch am Kabel","Woodchopper (Kabel)","Rotation (Kabel)"]},
+];
+const KEY="xpress-data-v1";
+let DB = load();
+function load(){
+  try{ return Object.assign({logs:{},weights:[],burpees:[],custom:[]}, JSON.parse(localStorage.getItem(KEY)||"{}")); }
+  catch(e){ return {logs:{},weights:[],burpees:[],custom:[]}; }
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(DB)); }
+function today(){ return new Date().toISOString().slice(0,10); }
+function fmtD(d){ const p=d.split("-"); return p[2]+"."+p[1]+"."+p[0].slice(2); }
+function esc(s){ return s.replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ---------- Navigation ---------- */
+const TITLES={training:"Training",burpees:"Burpees",gewicht:"Körpergewicht"};
+let tab="training", detailEx=null;
+document.querySelectorAll("nav button").forEach(b=>{
+  b.onclick=()=>{ tab=b.dataset.tab; detailEx=null;
+    document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
+    render(); };
+});
+function render(){
+  document.getElementById("title").textContent = detailEx ? detailEx : TITLES[tab];
+  const m=document.getElementById("main");
+  if(tab==="training") m.innerHTML = detailEx ? viewExercise(detailEx) : viewTraining();
+  if(tab==="burpees") m.innerHTML = viewBurpees();
+  if(tab==="gewicht") m.innerHTML = viewGewicht();
+  bind();
+  m.scrollTop=0;
+}
+
+/* ---------- Training ---------- */
+function lastLog(ex){ const l=DB.logs[ex]; return l&&l.length ? l[l.length-1] : null; }
+function viewTraining(){
+  let h="";
+  for(const grp of EXERCISES){
+    h+=`<div class="h">${grp.g}</div><div class="card" style="padding:4px 14px">`;
+    for(const ex of grp.items) h+=exRow(ex);
+    h+=`</div>`;
+  }
+  if(DB.custom.length){
+    h+=`<div class="h">Eigene Übungen</div><div class="card" style="padding:4px 14px">`;
+    for(const ex of DB.custom) h+=exRow(ex);
+    h+=`</div>`;
+  }
+  h+=`<button class="ghost" id="addCustom" style="width:100%;margin-top:8px">＋ Eigene Übung hinzufügen</button>`;
+  return h;
+}
+function exRow(ex){
+  const l=lastLog(ex);
+  return `<div class="ex-item" data-ex="${esc(ex)}">
+    <div class="grow"><div class="ex-name">${esc(ex)}</div>
+      <div class="ex-last">${l?`Zuletzt: ${fmtD(l.d)} · ${l.sets}×${l.reps}`:"Noch kein Eintrag"}</div></div>
+    <div class="ex-kg">${l?l.w+" kg":"–"}</div><div class="chev">›</div></div>`;
+}
+function viewExercise(ex){
+  const logs=(DB.logs[ex]||[]).slice().reverse();
+  const l=lastLog(ex);
+  let h=`<button class="back" id="back">‹ Alle Übungen</button>
+  <div class="card">
+    <label>Gewicht (kg)</label>
+    <input id="w" type="text" inputmode="decimal" value="${l?l.w:""}" placeholder="z. B. 35">
+    <div class="row">
+      <div class="grow"><label>Sätze</label><input id="sets" type="number" inputmode="numeric" value="${l?l.sets:3}"></div>
+      <div class="grow"><label>Wdh.</label><input id="reps" type="number" inputmode="numeric" value="${l?l.reps:10}"></div>
+    </div>
+    <div style="margin-top:14px"><button class="primary" id="saveLog">Eintragen ✓</button></div>
+  </div>`;
+  if(logs.length>1) h+=`<div class="h">Verlauf (Gewicht)</div><div class="card">${chart(logs.slice().reverse().map(x=>({d:x.d,v:x.w})),"kg")}</div>`;
+  h+=`<div class="h">Einträge</div><div class="card hist" style="padding:4px 14px">`;
+  if(!logs.length) h+=`<div class="empty">Noch keine Einträge.</div>`;
+  logs.forEach((x,i)=>{ h+=`<div class="ex-item"><div class="grow">
+    <div class="ex-name">${x.w} kg <span class="pill">${x.sets}×${x.reps}</span></div>
+    <div class="ex-last">${fmtD(x.d)}</div></div>
+    <button class="del" data-dellog="${logs.length-1-i}">✕</button></div>`; });
+  h+=`</div>`;
+  return h;
+}
+
+/* ---------- Burpees ---------- */
+let counter={on:false,count:0,start:0,tick:null};
+function viewBurpees(){
+  const list=DB.burpees.slice().reverse();
+  const week=DB.burpees.filter(b=>(Date.now()-new Date(b.d))<7*864e5).reduce((s,b)=>s+b.count,0);
+  const best=DB.burpees.reduce((m,b)=>Math.max(m,b.count),0);
+  let h="";
+  if(counter.on){
+    h+=`<div class="tap-zone" id="tapZone">
+      <div class="big-num" id="cnt">${counter.count}</div>
+      <div class="timer" id="tmr">0:00</div>
+      <div class="hint">Tippe hier nach jedem Burpee</div></div>
+    <div class="btnrow">
+      <button class="ghost" id="undoTap">− 1</button>
+      <button class="ghost" id="cancelTap">Abbrechen</button>
+      <button class="primary" id="finishTap" style="flex:2">Fertig ✓</button>
+    </div>`;
+  } else {
+    h+=`<div class="stat-grid">
+      <div class="stat"><div class="v">${week}</div><div class="l">LETZTE 7 TAGE</div></div>
+      <div class="stat"><div class="v">${best||"–"}</div><div class="l">REKORD</div></div></div>
+    <button class="primary" id="startTap">▶ Live mitzählen</button>
+    <div class="card">
+      <label>Oder direkt eintragen – Anzahl Burpees</label>
+      <div class="row"><input id="bcount" type="number" inputmode="numeric" placeholder="z. B. 30">
+      <button class="ghost" id="saveBurpees" style="white-space:nowrap">Eintragen</button></div>
+    </div>`;
+    if(DB.burpees.length>1) h+=`<div class="h">Verlauf</div><div class="card">${chart(DB.burpees.map(x=>({d:x.d,v:x.count})),"")}</div>`;
+    h+=`<div class="h">Einträge</div><div class="card hist" style="padding:4px 14px">`;
+    if(!list.length) h+=`<div class="empty">Noch keine Burpees eingetragen.</div>`;
+    list.forEach((x,i)=>{ h+=`<div class="ex-item"><div class="grow">
+      <div class="ex-name">${x.count} Burpees ${x.dur?`<span class="pill">${fmtT(x.dur)}</span>`:""}</div>
+      <div class="ex-last">${fmtD(x.d)}</div></div>
+      <button class="del" data-delburpee="${list.length-1-i}">✕</button></div>`; });
+    h+=`</div>`;
+  }
+  return h;
+}
+function fmtT(s){ return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+
+/* ---------- Gewicht ---------- */
+function viewGewicht(){
+  const list=DB.weights.slice().reverse();
+  const cur=list.length?list[0].kg:null;
+  const diff=list.length>1?(cur-list[list.length-1].kg):null;
+  let h=`<div class="stat-grid">
+    <div class="stat"><div class="v">${cur!=null?cur+" kg":"–"}</div><div class="l">AKTUELL</div></div>
+    <div class="stat"><div class="v" style="color:${diff>0?"var(--accent2)":"var(--accent)"}">${diff!=null?(diff>0?"+":"")+diff.toFixed(1)+" kg":"–"}</div><div class="l">GESAMT</div></div></div>
+  <div class="card"><label>Heutiges Gewicht (kg)</label>
+    <div class="row"><input id="kg" type="text" inputmode="decimal" placeholder="z. B. 82,4">
+    <button class="ghost" id="saveKg" style="white-space:nowrap">Eintragen</button></div></div>`;
+  if(DB.weights.length>1) h+=`<div class="h">Verlauf</div><div class="card">${chart(DB.weights.map(x=>({d:x.d,v:x.kg})),"kg")}</div>`;
+  h+=`<div class="h">Einträge</div><div class="card hist" style="padding:4px 14px">`;
+  if(!list.length) h+=`<div class="empty">Noch kein Gewicht eingetragen.</div>`;
+  list.forEach((x,i)=>{ h+=`<div class="ex-item"><div class="grow">
+    <div class="ex-name">${x.kg} kg</div><div class="ex-last">${fmtD(x.d)}</div></div>
+    <button class="del" data-delweight="${list.length-1-i}">✕</button></div>`; });
+  h+=`</div>`;
+  return h;
+}
+
+/* ---------- Mini-Chart (SVG) ---------- */
+function chart(pts,unit){
+  if(pts.length<2) return "";
+  const W=320,H=150,P=26;
+  const vs=pts.map(p=>p.v);
+  let min=Math.min(...vs), max=Math.max(...vs);
+  if(min===max){min-=1;max+=1;}
+  const x=i=>P+ i*(W-2*P)/(pts.length-1);
+  const y=v=>H-P-(v-min)*(H-2*P)/(max-min);
+  let path=pts.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p.v).toFixed(1)).join(" ");
+  let dots=pts.map((p,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.5" fill="var(--accent)"/>`).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">
+    <text x="${P-4}" y="${y(max)+4}" fill="var(--muted)" font-size="10" text-anchor="end">${max}</text>
+    <text x="${P-4}" y="${y(min)+4}" fill="var(--muted)" font-size="10" text-anchor="end">${min}</text>
+    <line x1="${P}" y1="${y(max)}" x2="${W-P}" y2="${y(max)}" stroke="var(--line)" stroke-dasharray="3 3"/>
+    <line x1="${P}" y1="${y(min)}" x2="${W-P}" y2="${y(min)}" stroke="var(--line)" stroke-dasharray="3 3"/>
+    <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${dots}
+    <text x="${x(0)}" y="${H-6}" fill="var(--muted)" font-size="10">${fmtD(pts[0].d)}</text>
+    <text x="${x(pts.length-1)}" y="${H-6}" fill="var(--muted)" font-size="10" text-anchor="end">${fmtD(pts[pts.length-1].d)}</text>
+  </svg>`;
+}
+
+/* ---------- Events ---------- */
+function bind(){
+  const $=id=>document.getElementById(id);
+  document.querySelectorAll("[data-ex]").forEach(el=>el.onclick=()=>{detailEx=el.dataset.ex;render();});
+  if($("back")) $("back").onclick=()=>{detailEx=null;render();};
+  if($("addCustom")) $("addCustom").onclick=()=>{
+    const n=prompt("Name der Übung:"); if(n&&n.trim()){DB.custom.push(n.trim());save();render();}};
+  if($("saveLog")) $("saveLog").onclick=()=>{
+    const w=parseFloat($("w").value.replace(",", "."));
+    if(isNaN(w)) {$("w").focus();return;}
+    (DB.logs[detailEx]=DB.logs[detailEx]||[]).push({d:today(),w,
+      sets:parseInt($("sets").value)||0, reps:parseInt($("reps").value)||0});
+    save();render();
+  };
+  document.querySelectorAll("[data-dellog]").forEach(el=>el.onclick=()=>{
+    DB.logs[detailEx].splice(+el.dataset.dellog,1);save();render();});
+  if($("saveKg")) $("saveKg").onclick=()=>{
+    const kg=parseFloat($("kg").value.replace(",","."));
+    if(isNaN(kg)){$("kg").focus();return;}
+    DB.weights.push({d:today(),kg});save();render();};
+  document.querySelectorAll("[data-delweight]").forEach(el=>el.onclick=()=>{
+    DB.weights.splice(+el.dataset.delweight,1);save();render();});
+  if($("saveBurpees")) $("saveBurpees").onclick=()=>{
+    const c=parseInt($("bcount").value);
+    if(!c){$("bcount").focus();return;}
+    DB.burpees.push({d:today(),count:c});save();render();};
+  document.querySelectorAll("[data-delburpee]").forEach(el=>el.onclick=()=>{
+    DB.burpees.splice(+el.dataset.delburpee,1);save();render();});
+  if($("startTap")) $("startTap").onclick=()=>{
+    counter={on:true,count:0,start:Date.now(),tick:null};render();
+    counter.tick=setInterval(()=>{const t=$("tmr");
+      if(t)t.textContent=fmtT(Math.floor((Date.now()-counter.start)/1000));},500);};
+  if($("tapZone")) $("tapZone").onclick=()=>{
+    counter.count++; $("cnt").textContent=counter.count;
+    const z=$("tapZone"); z.classList.add("flash"); setTimeout(()=>z.classList.remove("flash"),120);
+    if(navigator.vibrate)navigator.vibrate(20);};
+  if($("undoTap")) $("undoTap").onclick=e=>{e.stopPropagation();
+    if(counter.count>0){counter.count--;$("cnt").textContent=counter.count;}};
+  if($("cancelTap")) $("cancelTap").onclick=()=>{stopCounter();render();};
+  if($("finishTap")) $("finishTap").onclick=()=>{
+    if(counter.count>0) DB.burpees.push({d:today(),count:counter.count,
+      dur:Math.floor((Date.now()-counter.start)/1000)});
+    save();stopCounter();render();};
+}
+function stopCounter(){ if(counter.tick)clearInterval(counter.tick); counter={on:false,count:0,start:0,tick:null}; }
+
+render();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
